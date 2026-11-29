@@ -13,6 +13,7 @@ Read [`MEMORY.md`](./MEMORY.md) for the repository's branch map, custom-feature 
 - Keep configuration changes in `Marlin/Configuration.h` and `Marlin/Configuration_adv.h`; confirm whether any generated/exported configuration artifacts must be regenerated instead of editing them by hand.
 - Use Marlin feature guards (`ENABLED`, `DISABLED`, `TERN`, etc.) consistent with surrounding code. Preserve portable Marlin behavior unless a change is intentionally target-specific and guarded.
 - Treat C13/C14 pin mappings, EEPROM setup, serial settings, bootloader offsets, probe/load-cell wiring, and DWIN display paths as hardware-specific. Verify pin definitions and the matching PlatformIO environment together.
+- Ender-3 V3 SE C13 (`STM32F103RET6_creality`): the .bin must stay at or below 244,500 bytes or the board hangs at boot; the build fails above that (`buildroot/share/e3v3se/check_bin_size.py`). See `CLAUDE.md`.
 - This firmware has tight memory budgets. Check the resulting target's flash and RAM after feature or renderer changes; static buffers and display/protocol changes can materially affect memory and responsiveness.
 - Preserve the distinction between SD-only and serial-host firmware. Host actions, MeatPack, host G-code commands, and FT_Motion settings are not automatically shared across all branches.
 - Keep experimental work such as `Bed_Scale_test` isolated unless the task explicitly requests integration into a release branch.
