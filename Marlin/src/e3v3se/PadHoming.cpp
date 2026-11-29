@@ -168,6 +168,28 @@ static void pad_step_z(long steps, const bool up) {
   DELAY_US(100);
 }
 
+#if ENABLED(PAD_SCRAPE)
+// Direct-step X by n steps (sign = direction) at up to vmax mm/s, ramping from/to 5 mm/s at 2000 mm/s^2.
+static void pad_step_x(const long n, const float vmax) {
+  if (!n) return;
+  const float spm = planner.settings.axis_steps_per_mm[X_AXIS], v0 = 5, dv2 = 2.0f * 2000 / spm;
+  const bool old_dir = X_DIR_READ();
+  X_DIR_WRITE(n > 0);
+  DELAY_US(100);
+  float v = v0;
+  for (long left = ABS(n); left; --left) {
+    v = _MIN(SQRT(v * v + dv2), _MAX(v0, vmax), SQRT(v0 * v0 + dv2 * float(left)));
+    X_STEP_WRITE(STEP_STATE_X);
+    DELAY_US(2);
+    X_STEP_WRITE(!STEP_STATE_X);
+    DELAY_US(uint32_t(1000000.0f / (v * spm)));
+    if ((left & 0x3F) == 0) hal.watchdog_refresh();
+  }
+  X_DIR_WRITE(old_dir);
+  DELAY_US(100);
+}
+#endif
+
 static void pad_reader_reset() {
   pad_hx.init(HX711_SCK_PIN, HX711_SDO_PIN);
   pad_same_count = 0;
@@ -511,6 +533,8 @@ template<uint8_t N>
     static_assert(PAD_SCRAPE_FLICK_X >= X_MIN_POS && PAD_SCRAPE_FLICK_X < PAD_SCRAPE_X, "PAD_SCRAPE_FLICK_X must be in X_MIN_POS..PAD_SCRAPE_X.");
   #endif
   static_assert(PAD_SCRAPE_RETRACT >= 0 && PAD_SCRAPE_RETRACT <= 10, "PAD_SCRAPE_RETRACT must be 0..10 mm.");
+  static_assert(PAD_SCRAPE_ZIGZAG_STEP >= 1 && PAD_SCRAPE_ZIGZAG_STEP <= 30, "PAD_SCRAPE_ZIGZAG_STEP must be 1..30 mm.");
+  static_assert(PAD_SCRAPE_FLICK_Z >= 0 && PAD_SCRAPE_FLICK_Z <= 3, "PAD_SCRAPE_FLICK_Z must be 0..3 mm.");
   #ifdef PAD_SCRAPE_ZIGZAG
     static_assert(WITHIN(PAD_SCRAPE_X + (PAD_SCRAPE_ZIGZAG), X_MIN_POS, X_MAX_POS) && ABS(PAD_SCRAPE_ZIGZAG) <= 10, "PAD_SCRAPE_X + PAD_SCRAPE_ZIGZAG must be in the X range (|ZIGZAG| <= 10).");
   #endif
@@ -526,6 +550,8 @@ template<uint8_t N>
     #endif
     p.target = PAD_SCRAPE_FORCE; p.band = PAD_SCRAPE_BAND; p.hard = PAD_SCRAPE_FORCE_MAX;
     p.passes = PAD_SCRAPE_PASSES;
+    p.zig_step = PAD_SCRAPE_ZIGZAG_STEP;
+    p.flick_z = PAD_SCRAPE_FLICK_Z;
     #ifdef PAD_SCRAPE_ZIGZAG
       p.zigzag = PAD_SCRAPE_ZIGZAG;
     #else
@@ -681,9 +707,9 @@ template<uint8_t N>
                            pad_steps(WIPE_NEAR_MM), pad_steps(COARSE_STEP_MM), pad_steps(WIPE_DOWN_MM), pad_steps(COARSE_STEP_MM) };
     bool ended = false;
     if (p.zigzag) {
-      // One way only, y0 -> y1, in 45 degree diagonals: X out by zigzag, back, out, ... (dirt is pushed one way,
-      // never back over the strip). Each diagonal moves |zigzag| in Y; 'passes' is not used.
-      const uint8_t n = constrain(lroundf(ABS(p.y1 - p.y0) / ABS(p.zigzag)), 1, 100);
+      // One way only, y0 -> y1, in diagonals: X out by zigzag, back, out, ... (dirt is pushed one way,
+      // never back over the strip). Each diagonal moves about zig_step in Y; 'passes' is not used.
+      const uint8_t n = constrain(lroundf(ABS(p.y1 - p.y0) / p.zig_step), 1, 100);
       for (uint8_t i = 0; i < n && !ended; ++i)
         if (!pad_wipe_pass(p, c, r.avg, i + 1, Y_AXIS, p.y0 + (p.y1 - p.y0) * float(i + 1) / n, zs, y_moved, ended,
                            (i & 1) ? -p.zigzag : p.zigzag, &x_moved)) return false;
@@ -691,8 +717,16 @@ template<uint8_t N>
     else
       for (uint8_t i = 0; i < p.passes && !ended; ++i)
         if (!pad_wipe_pass(p, c, r.avg, i + 1, Y_AXIS, (i & 1) ? p.y0 : p.y1, zs, y_moved, ended)) return false;
-    // Flick off the strip edge towards -X at the wipe height: material on the tip stays out there
-    if (!ended && p.flick_x < p.x && !pad_wipe_pass(p, c, r.avg, 0, X_AXIS, p.flick_x, zs, x_moved, ended)) return false;
+    // Flick off the strip edge towards -X at flick_z over the contact, no load control: the strip edge
+    // kicks off what still hangs on the tip, and it stays out there
+    if (!ended && p.flick_x < p.x) {
+      const float spm_x = planner.settings.axis_steps_per_mm[X_AXIS];
+      const long n = lroundf((p.flick_x - (motion.position.x + float(x_moved) / spm_x)) * spm_x);
+      pad_z_to(zs, pad_steps(p.flick_z));
+      pad_step_x(n, p.speed);
+      x_moved += n;
+      SERIAL_ECHOLNPGM("PAD_SCRAPE: flick to X", p_float_t(p.flick_x, 1), " at Z ", p_float_t(p.flick_z, 2), " over the contact");
+    }
     return ended ? pad_fail(F("load limit, wipe ended early")) : true;
   }
 
@@ -704,7 +738,7 @@ template<uint8_t N>
    * interrupted); pad_err set, nothing left to lift.
    */
   [[nodiscard]] static bool pad_scrape(const PadScrapeParams &p, const int32_t base, long &zs) {
-    SERIAL_ECHOLNPGM("PAD_SCRAPE: wipe X", p_float_t(p.x, 1), " Y", p_float_t(p.y0, 1), p.zigzag ? "->" : "<->", p_float_t(p.y1, 1), " x", p.passes,
+    SERIAL_ECHOLNPGM("PAD_SCRAPE: wipe X", p_float_t(p.x, 1), " Y", p_float_t(p.y0, 1), p.zigzag ? "->" : "<->", p_float_t(p.y1, 1), " x", p.zigzag ? uint8_t(constrain(lroundf(ABS(p.y1 - p.y0) / p.zig_step), 1, 100)) : p.passes,
                      p.zigzag ? " zigzag X" : "", p.zigzag ? p_float_t(p.x + p.zigzag, 1) : p_float_t(p.x, 1),
                      " at ", p_float_t(p.speed, 0), " mm/s, load ", p.target, "+-", p.band, " hard ", p.hard,
                      ", depth max ", p_float_t(p.depth, 2), " mm, flick to X", p_float_t(p.flick_x, 1));

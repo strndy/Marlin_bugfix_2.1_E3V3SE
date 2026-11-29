@@ -60,7 +60,9 @@
             y0, y1,            // wipe between these Y (starts at y0)
             depth,             // max wipe depth below the rough contact (mm, <= 0.4)
             speed,             // wipe speed (mm/s)
-            zigzag,            // != 0: one way y0 -> y1 in 45 degree diagonals, X between x and x + zigzag (passes unused)
+            zigzag,            // != 0: one way y0 -> y1 in diagonals, X between x and x + zigzag (passes unused)
+            zig_step,          // zigzag: Y length of one diagonal (mm)
+            flick_z,           // flick at this height over the rough contact (mm), no load control
             flick_x,           // flick off the strip to this X at the end (= x: no flick)
             contact;           // M8016: expected strip height relative to the homed Z0 (mm)
       int32_t target, band,    // load held: target +- band (HX711 counts)

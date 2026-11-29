@@ -2526,19 +2526,21 @@
   #if ENABLED(PAD_SCRAPE)
     #define HOME_Y_BEFORE_X              // Y first, then X: the nozzle ends next to the strip
     #define PAD_SCRAPE_PARK_X    -11     // (mm) Wait for heat here, off the bed (ooze drips outside)
-    #define PAD_SCRAPE_PARK_Y     10
+    #define PAD_SCRAPE_PARK_Y     80
     #define PAD_SCRAPE_X          -5     // (mm) Strip X: left of the sheet, on the bed plate
-    #define PAD_SCRAPE_ROUGH_Y    10     // (mm) Rough touch Y
+    #define PAD_SCRAPE_ROUGH_Y    80     // (mm) Rough touch Y (= wipe start: one general direction, back to front)
     #define PAD_SCRAPE_Y0         80     // (mm) Wipe start
     #define PAD_SCRAPE_Y1         20     // (mm) Wipe turning point: Y0->Y1, Y1->Y0, ...
     #define PAD_SCRAPE_PASSES      4     // Wipe passes back and forth (not used with ZIGZAG)
-    #define PAD_SCRAPE_ZIGZAG     -2     // (mm) One way Y0->Y1 in 45 degree diagonals, X between X and X+this (comment out: back and forth)
+    #define PAD_SCRAPE_ZIGZAG     -2     // (mm) One way Y0->Y1 in diagonals, X between X and X+this (comment out: back and forth)
+    #define PAD_SCRAPE_ZIGZAG_STEP 6     // (mm) Y length of one diagonal (6 with 2 mm X: ~18 deg off Y, 10 diagonals over 60 mm)
     #define PAD_SCRAPE_SPEED      25     // (mm/s) Wipe speed (the load is read every HX711 sample, ~12.5 ms)
     #define PAD_SCRAPE_DEPTH       0.2   // (mm) Deepest wipe height below the rough contact (max 0.4)
     #define PAD_SCRAPE_FORCE   15000     // Load held while wiping (~150 g) ...
     #define PAD_SCRAPE_BAND     5000     // ... +- this: over it Z goes up, under it back down to the depth
     #define PAD_SCRAPE_FORCE_MAX 35000   // Hard load limit (~350 g): lift at once, wipe ended
     #define PAD_SCRAPE_FLICK_X   -11     // (mm) Flick off the strip edge to here at the end, then lift (comment out: no flick)
+    #define PAD_SCRAPE_FLICK_Z     0.5   // (mm) Flick height over the rough contact (no load control): the edge kicks off what hangs on the tip
     #define PAD_SCRAPE_TRIGGER 10000     // Contact threshold of the rough touch on the strip (~100 g: pushes through ooze)
     #define PAD_SCRAPE_RETRACT     2     // (mm) Filament pulled back before the first touch (logical E unchanged)
     #define PAD_SCRAPE_OOZE_WAIT  20     // (s) After heating, wait parked off the bed so the nozzle oozes out there (0 = off)
