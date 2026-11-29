@@ -2507,8 +2507,8 @@
   // 'M8015 T' prints live readings (no motion) to check them against your sensor.
   // Noise = idle min..max after removing slow drift and the 2 highest and 2 lowest samples.
   #define PAD_NOISE_MAX       1500 // Max idle noise; more = homing fails (before descent, after back-off)
-  #define PAD_COARSE_TRIGGER 4000  // Contact threshold of the first descent
-  #define PAD_FINE_TRIGGER   3000  // Contact threshold of the slow measuring passes (>= 2 x PAD_NOISE_MAX)
+  #define PAD_COARSE_TRIGGER 10000 // Contact threshold of the first descent (~100 g)
+  #define PAD_FINE_TRIGGER   10000 // Contact threshold of the slow measuring passes = Z0 force (~100 g, same as the rough touch; >= 2 x PAD_NOISE_MAX)
   // Touch at print temperature: targets already set (nozzle >= 50 °C, bed >= 30 °C, e.g. by the
   // start G-code before G28) are used, otherwise these defaults. Both are waited for, then restored.
   #define PAD_HOME_NOZZLE_TEMP 220 // (°C) Default nozzle temperature. 0 = touch cold, no heating at all.
@@ -2526,18 +2526,21 @@
   #if ENABLED(PAD_SCRAPE)
     #define HOME_Y_BEFORE_X              // Y first, then X: the nozzle ends next to the strip
     #define PAD_SCRAPE_PARK_X    -11     // (mm) Wait for heat here, off the bed (ooze drips outside)
-    #define PAD_SCRAPE_PARK_Y     10
+    #define PAD_SCRAPE_PARK_Y     80
     #define PAD_SCRAPE_X          -5     // (mm) Strip X: left of the sheet, on the bed plate
-    #define PAD_SCRAPE_ROUGH_Y    10     // (mm) Rough touch Y
-    #define PAD_SCRAPE_Y0         50     // (mm) Wipe start
+    #define PAD_SCRAPE_ROUGH_Y    80     // (mm) Rough touch Y (= wipe start: one general direction, back to front)
+    #define PAD_SCRAPE_Y0         80     // (mm) Wipe start
     #define PAD_SCRAPE_Y1         20     // (mm) Wipe turning point: Y0->Y1, Y1->Y0, ...
-    #define PAD_SCRAPE_PASSES      4     // Wipe passes
+    #define PAD_SCRAPE_PASSES      4     // Wipe passes back and forth (not used with ZIGZAG)
+    #define PAD_SCRAPE_ZIGZAG     -2     // (mm) One way Y0->Y1 in diagonals, X between X and X+this (comment out: back and forth)
+    #define PAD_SCRAPE_ZIGZAG_STEP 6     // (mm) Y length of one diagonal (6 with 2 mm X: ~18 deg off Y, 10 diagonals over 60 mm)
     #define PAD_SCRAPE_SPEED      25     // (mm/s) Wipe speed (the load is read every HX711 sample, ~12.5 ms)
     #define PAD_SCRAPE_DEPTH       0.2   // (mm) Deepest wipe height below the rough contact (max 0.4)
     #define PAD_SCRAPE_FORCE   15000     // Load held while wiping (~150 g) ...
     #define PAD_SCRAPE_BAND     5000     // ... +- this: over it Z goes up, under it back down to the depth
     #define PAD_SCRAPE_FORCE_MAX 35000   // Hard load limit (~350 g): lift at once, wipe ended
     #define PAD_SCRAPE_FLICK_X   -11     // (mm) Flick off the strip edge to here at the end, then lift (comment out: no flick)
+    #define PAD_SCRAPE_FLICK_Z     0.5   // (mm) Flick height over the rough contact (no load control): the edge kicks off what hangs on the tip
     #define PAD_SCRAPE_TRIGGER 10000     // Contact threshold of the rough touch on the strip (~100 g: pushes through ooze)
     #define PAD_SCRAPE_RETRACT     2     // (mm) Filament pulled back before the first touch (logical E unchanged)
     #define PAD_SCRAPE_OOZE_WAIT  20     // (s) After heating, wait parked off the bed so the nozzle oozes out there (0 = off)
@@ -4487,7 +4490,7 @@
  * Host Prompt Support enables Marlin to use the host for user prompts so
  * filament runout and other processes can be managed from the host side.
  */
-#define HOST_ACTION_COMMANDS
+//#define HOST_ACTION_COMMANDS     // off: saves flash (OctoPrint prompts only); the board fails to boot builds over ~244.9 KB
 #if ENABLED(HOST_ACTION_COMMANDS)
   //#define HOST_PAUSE_M76                // Tell the host to pause in response to M76
   #define HOST_PROMPT_SUPPORT             // Initiate host prompts to get user feedback
