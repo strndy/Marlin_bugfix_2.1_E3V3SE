@@ -52,7 +52,6 @@ lin 3D Printer Firmware
 #include "../../../module/printcounter.h"
 #include "../../../module/motion.h"
 #include "../../../module/planner.h"
-#include "../../../module/stepper.h"
 #if ENABLED(EEPROM_SETTINGS)
 #include "../../../module/settings.h"
 #endif
@@ -13457,15 +13456,13 @@ void DWIN_CompletedLeveling()
     Goto_MainMenu();
 }
 
-// The leveling screen has finished moving (probed, lifted to Z_AFTER_PROBING): release X, Y and E so the
-// head and the bed can be moved by hand. Z stays held so the gantry cannot sink onto the bed.
-// X/Y are no longer trusted, so the LCD homes again before Move / mesh edit.
+// The leveling screen has finished moving (probed, lifted to Z_AFTER_PROBING): release the motors
+// so the head and the bed can be moved by hand. All of them, as M84 does: X, Y, Z and E share one
+// enable pin on this board (PC3), so X/Y cannot be released while Z stays on.
+// No axis is trusted afterwards, so the LCD homes again before Move / mesh edit.
 void DWIN_ReleaseMotorsAfterLeveling()
 {
-  planner.synchronize();
-  stepper.disable_axis(X_AXIS);
-  stepper.disable_axis(Y_AXIS);
-  stepper.disable_e_steppers();
+  planner.finish_and_disable();
   HMI_flag.power_back_to_zero_flag = false;
 }
 
