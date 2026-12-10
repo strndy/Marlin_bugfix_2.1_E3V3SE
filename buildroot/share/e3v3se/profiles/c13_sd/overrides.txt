@@ -90,6 +90,7 @@ Configuration.h E XY_PROBE_FEEDRATE (160*60)
 Configuration.h E Z_PROBE_FEEDRATE_FAST (10*60)
 Configuration.h E MULTIPLE_PROBING 2
 Configuration.h E EXTRA_PROBING 0
+Configuration.h E Z_CLEARANCE_DEPLOY_PROBE 20
 Configuration.h E Z_CLEARANCE_BETWEEN_PROBES 3
 Configuration.h E Z_CLEARANCE_MULTI_PROBE 3
 Configuration.h E Z_AFTER_PROBING 10
@@ -113,7 +114,7 @@ Configuration.h E ENABLE_LEVELING_AFTER_G28
 Configuration.h E PREHEAT_BEFORE_LEVELING
 Configuration.h E LEVELED_SEGMENT_LENGTH 1.0
 Configuration.h E G26_MESH_VALIDATION
-Configuration.h E GRID_MAX_POINTS_X 6
+Configuration.h E GRID_MAX_POINTS_X 4
 Configuration.h E EXTRAPOLATE_BEYOND_GRID
 Configuration.h E ABL_BILINEAR_SUBDIVISION
 Configuration.h E BILINEAR_SUBDIVISIONS 4

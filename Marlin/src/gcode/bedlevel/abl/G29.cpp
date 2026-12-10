@@ -1089,9 +1089,6 @@ G29_TYPE GcodeSuite::G29() {
   #endif
 
    settings.save();
-  // auto home
-  process_subcommands_now(F("G28"));
-  process_subcommands_now(F("G1 Z10"));  //After leveling is completed, go to the stage to 10mm
 
   #if DISABLED(SHOW_GRID_VALUES)  //Do not display grid values
     #if ENABLED(DWIN_CREALITY_LCD)
@@ -1141,6 +1138,7 @@ G29_TYPE GcodeSuite::G29() {
 
           }
       }
+      DWIN_ReleaseMotorsAfterLeveling(); // Leveling started from the LCD is done: free X/Y/E (Z stays held)
       HMI_flag.local_leveling_flag = false;
     }
   #endif
