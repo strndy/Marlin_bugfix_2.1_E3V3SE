@@ -1141,6 +1141,7 @@ G29_TYPE GcodeSuite::G29() {
 
           }
       }
+      DWIN_ReleaseMotorsAfterLeveling(); // Leveling started from the LCD is done: free X/Y/E (Z stays held)
       HMI_flag.local_leveling_flag = false;
     }
   #endif
