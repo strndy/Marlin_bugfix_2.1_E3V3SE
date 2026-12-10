@@ -795,11 +795,12 @@ void DWIN_Draw_Z_Offset_Float(uint8_t size, uint16_t color, uint16_t bcolor, uin
   }
   if (value < 100)
   {
-    sprintf_P(valueStr, ".%02d", static_cast<int>(value & 0xFF));
+    sprintf_P(valueStr, ".%02d", static_cast<int>(value));
   }
   else
   {
-    sprintf_P(valueStr, "%d.%d", static_cast<int>((value & 0xFF) / 100), static_cast<int>(((value & 0xFF) % 100) / 10));
+    if (value > 999) value = 999; // the cell fits 3 characters: 9.99 mm and above reads "9.9"
+    sprintf_P(valueStr, "%d.%d", static_cast<int>(value / 100), static_cast<int>((value % 100) / 10));
   }
   DWIN_Draw_String(false, true, size, color, bcolor, x, y + 8, F(valueStr));
 #else  // COMPACT_GRID_VALUES
