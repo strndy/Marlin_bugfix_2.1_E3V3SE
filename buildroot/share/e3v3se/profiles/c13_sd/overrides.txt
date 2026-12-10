@@ -90,6 +90,7 @@ Configuration.h E XY_PROBE_FEEDRATE (160*60)
 Configuration.h E Z_PROBE_FEEDRATE_FAST (10*60)
 Configuration.h E MULTIPLE_PROBING 2
 Configuration.h E EXTRA_PROBING 0
+Configuration.h E Z_CLEARANCE_DEPLOY_PROBE 20
 Configuration.h E Z_CLEARANCE_BETWEEN_PROBES 3
 Configuration.h E Z_CLEARANCE_MULTI_PROBE 3
 Configuration.h E Z_AFTER_PROBING 10
