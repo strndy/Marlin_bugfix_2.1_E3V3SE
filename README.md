@@ -320,6 +320,8 @@ M500
 
 Factory defaults: X none at 37 Hz, Y 3HEI at 42 Hz. To change them, edit `FTM_DEFAULT_SHAPER_*` and `FTM_SHAPING_DEFAULT_FREQ_*` in `Configuration_adv.h` and follow the profile steps above.
 
+`FTM_SHAPER_E` is enabled with the E shaper left at none. A shaper delays its axis, so without this option the extruder runs ahead of a shaped X or Y (about 14 ms with 3HEI at 42 Hz) and sharp turns print with ragged edges. Keep it on whenever an X or Y shaper is used.
+
 ## Linear Advance: legacy vs FT_Motion
 
 There are two independent Linear Advance implementations, and this fork uses the FT_Motion one.

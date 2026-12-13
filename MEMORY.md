@@ -117,6 +117,22 @@ The Makefile/test runner supports `GIT_RESET_HARD`, which can run `git reset --h
 - Issue #23 comment also had LIN_ADV and STEALTHCHOP_E off; we kept them on per request. If stalls return, test with them off first.
 - Issue #23 also saw broken Z-offset after FTM: `getZOffset()` (e3v3se/AutoOffset.cpp) now runs under `FTM_DISABLE_IN_SCOPE()`.
 - Baseline: RAM 29,220 B, flash 234,668 B (47.3%, ~1.2 KB under the 46%-of-512KB cap).
+- `FTM_SHAPER_E` enabled in the profile (2026-12-13), E shaper left at NONE. Without it E is not
+  delayed with the shaped axes: with 3HEI at 42 Hz on Y the extruder ran about 14 ms ahead of X/Y
+  and 180 degree turns printed with ragged edges; a test print with the option on was clean. Keep it
+  on whenever an X or Y shaper is used (Marlin's build warning says the same).
+  - EEPROM: `ft_config_t` gains the E axis, so the stored settings size changes while
+    `EEPROM_VERSION` stays V93. The first boot after flashing over a build without the option fails
+    the size check and `EEPROM_AUTO_INIT` resets all settings to defaults (probe Z offset, mesh,
+    steps, PID, M493 values). Note them with `M503` before flashing. The earlier "771 bytes"
+    figure above no longer holds for c13_sd; it was not re-measured with `check_eeprom_upgrade.py`.
+  - Cost on the default c13_sd build: RAM +880 B (28,856 to 29,736), flash +544 B, .bin 241,268 B
+    (3,232 B under the 244,500 limit). With `PAD_Z_HOMING` + `PAD_SCRAPE` (what the user's printer
+    runs) the .bin is 244,232 B, 268 B under the limit: any further addition to that build needs a
+    feature turned off first.
+  - `check_profile.py build` fails after this change: RAM is 828 B over the 28,908 B baseline
+    (tolerance 0). `baseline.json` was left as it was; update it with `--update` once the change is
+    accepted.
 
 ## Bed MINTEMP (flaky/missing bed sensor)
 - Origin: commit e10eec2d7b ("false positive thermal protection") used a function-local counter that reset every call, so bed MINTEMP effectively never fired. A later 10-sample debounce re-enabled it and halted printers with bad bed sensors.
