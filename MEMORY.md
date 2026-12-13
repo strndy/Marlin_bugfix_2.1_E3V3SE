@@ -118,9 +118,12 @@ The Makefile/test runner supports `GIT_RESET_HARD`, which can run `git reset --h
 - Issue #23 also saw broken Z-offset after FTM: `getZOffset()` (e3v3se/AutoOffset.cpp) now runs under `FTM_DISABLE_IN_SCOPE()`.
 - Baseline: RAM 29,220 B, flash 234,668 B (47.3%, ~1.2 KB under the 46%-of-512KB cap).
 - `FTM_SHAPER_E` enabled in the profile (2026-12-13), E shaper left at NONE. Without it E is not
-  delayed with the shaped axes: with 3HEI at 42 Hz on Y the extruder ran about 14 ms ahead of X/Y
-  and 180 degree turns printed with ragged edges; a test print with the option on was clean. Keep it
-  on whenever an X or Y shaper is used (Marlin's build warning says the same).
+  delayed with the shaped axes: with EI shapers on X (34 Hz) and Y (37 Hz) the extruder ran about
+  14 ms ahead of X/Y (estimated from the shaper length, about half of one period; not measured) and
+  180 degree turns printed with ragged edges; a test print with the same shapers and the option on
+  was clean. For the firmware default, 3HEI at 42 Hz on Y, the same estimate gives about 24 ms; that
+  setup was not test printed. Keep the option on whenever an X or Y shaper is used (Marlin's build
+  warning says the same).
   - EEPROM: `ft_config_t` gains the E axis, so the stored settings size changes while
     `EEPROM_VERSION` stays V93. The first boot after flashing over a build without the option fails
     the size check and `EEPROM_AUTO_INIT` resets all settings to defaults (probe Z offset, mesh,
